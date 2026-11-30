@@ -7377,6 +7377,149 @@ paths:
         "409": { description: The day is locked or the script version changed }
         "429": { description: Narration character budget exhausted }
         "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /modules/{id}/narration:
+    get:
+      tags: [curriculum]
+      operationId: lessonNarrationManifest
+      summary: >-
+        Brian's narration of a lesson: its title, then its body as the reader shows it (content_pages in order). Gated exactly like GET /modules/{id} — a member below the module's level gets the same 409 GATE_LOCKED. Quoted scripture with a detectable reference is spoken as World English Bible text, or as the reference alone.
+      parameters:
+        - { $ref: "#/components/parameters/IdPath" }
+      responses:
+        "200":
+          description: Ordered script and its version, built from the member's own authorized read on this call. Cache-Control private, no-store.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NarrationManifest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/GateLocked" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /modules/{id}/narration/{version}/{index}/audio:
+    post:
+      tags: [curriculum]
+      operationId: lessonNarrationAudio
+      summary: Synthesize or retrieve one authorized paragraph of this narration (the same budgets as plans).
+      parameters:
+        - { $ref: "#/components/parameters/IdPath" }
+        - { name: version, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 99 } }
+      responses:
+        "200":
+          description: MP3 audio for the requested paragraph. Cache-Control private, no-store.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "NOT_FOUND — no such reading or paragraph" }
+        "409": { description: "GATE_LOCKED — the lesson is above the member's level, or VERSION_STALE — the script changed; fetch the manifest again" }
+        "429": { description: "RATE_LIMITED — narration character budget exhausted" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /growth/devotional/narration:
+    get:
+      tags: [progress]
+      operationId: devotionalNarrationManifest
+      summary: >-
+        Brian's narration of today's devotional: the title, the verse (World English Bible, or its reference alone), the body, then the reflection question. The member's saved reflection is never read.
+      responses:
+        "200":
+          description: Ordered script and its version, built from the member's own authorized read on this call. Cache-Control private, no-store.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NarrationManifest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /growth/devotional/narration/{version}/{index}/audio:
+    post:
+      tags: [progress]
+      operationId: devotionalNarrationAudio
+      summary: Synthesize or retrieve one authorized paragraph of this narration (the same budgets as plans).
+      parameters:
+        - { name: version, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 99 } }
+      responses:
+        "200":
+          description: MP3 audio for the requested paragraph. Cache-Control private, no-store.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "NOT_FOUND — no such reading or paragraph" }
+        "409": { description: "VERSION_STALE — the script changed; fetch the manifest again" }
+        "429": { description: "RATE_LIMITED — narration character budget exhausted" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /me/letters/{id}/narration:
+    get:
+      tags: [progress]
+      operationId: letterNarrationManifest
+      summary: >-
+        Brian's narration of one of my own Sunday Letters: the salutation, the paragraphs, the verse (World English Bible, or its reference alone) and the signature. Another member's letter is 404. Its audio is cached per member.
+      parameters:
+        - { $ref: "#/components/parameters/IdPath" }
+      responses:
+        "200":
+          description: Ordered script and its version, built from the member's own authorized read on this call. Cache-Control private, no-store.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NarrationManifest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /me/letters/{id}/narration/{version}/{index}/audio:
+    post:
+      tags: [progress]
+      operationId: letterNarrationAudio
+      summary: Synthesize or retrieve one authorized paragraph of this narration (the same budgets as plans).
+      parameters:
+        - { $ref: "#/components/parameters/IdPath" }
+        - { name: version, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 99 } }
+      responses:
+        "200":
+          description: MP3 audio for the requested paragraph. Cache-Control private, no-store.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "NOT_FOUND — no such reading or paragraph" }
+        "409": { description: "VERSION_STALE — the script changed; fetch the manifest again" }
+        "429": { description: "RATE_LIMITED — narration character budget exhausted" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /home/liturgy/narration:
+    get:
+      tags: [growth]
+      operationId: liturgyNarrationManifest
+      summary: >-
+        Brian's narration of my liturgy right now, in the device voice's order: the line, the charge, then the companion verse (World English Bible text, then its reference) or the scripture reference. Its audio is cached per member.
+      responses:
+        "200":
+          description: Ordered script and its version, built from the member's own authorized read on this call. Cache-Control private, no-store.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NarrationManifest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
+  /home/liturgy/narration/{version}/{index}/audio:
+    post:
+      tags: [growth]
+      operationId: liturgyNarrationAudio
+      summary: Synthesize or retrieve one authorized paragraph of this narration (the same budgets as plans).
+      parameters:
+        - { name: version, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+        - { name: index, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 99 } }
+      responses:
+        "200":
+          description: MP3 audio for the requested paragraph. Cache-Control private, no-store.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { description: "NOT_FOUND — no such reading or paragraph" }
+        "409": { description: "VERSION_STALE — the script changed; fetch the manifest again" }
+        "429": { description: "RATE_LIMITED — narration character budget exhausted" }
+        "503": { $ref: "#/components/responses/UpstreamUnavailable" }
   /growth/plans/{id}/start:
     post:
       tags: [progress]
@@ -10460,6 +10603,16 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
 
   schemas:
+    # --- Narration (plans, lessons, the devotional, letters, the liturgy) ---
+    NarrationManifest:
+      type: object
+      description: >-
+        A narration script — the same shape as a plan's — and the content
+        version that binds every audio request to it.
+      required: [words, version]
+      properties:
+        words: { type: array, items: { type: string, maxLength: 1200 }, maxItems: 100 }
+        version: { type: string, pattern: '^[a-f0-9]{64}$' }
     # --- Website enquiries (nuruplace.org -> pastoral triage) ---
     WebsiteContactSubmission:
       type: object
