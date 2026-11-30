@@ -159,6 +159,37 @@ bundle, so this is instant and total.
 
 ## Incident ledger
 
+### 2026-11-30 — Production brought to main (437626f): migrations 224–226, Ekklesia live, Play privacy pages back, nightly backup restored
+
+**Why.** Production had been running `dce2ecb`, the tip of an *unmerged* branch (`codex/brian-production-isolation`). Codex deployed it on 26 Nov, built on the 8 Oct server. Main's work since then wasn't live, so **Ekklesia returned 404** while iOS 137–141 and Android vc88–vc91 shipped it. Migrations 224–226 had never run. Codex merged the branch (#531, `437626f`, CI green), and the owner approved this rollout: "YES, resume the paused production rollout".
+
+**Done, in order (each step verified before the next):**
+1. **Backup:** `/root/backups/deploy-437626f-20261130-1108/nuru.dump` (4.2 MB, 197 tables, pgmigrations present). A second one was taken immediately before migrating: `…-premigrate-20261130-1112`.
+2. **Rehearsal:** migrations 224–226 on a restored copy (`nuru_migtest`, dropped afterwards). All 3 applied, 9/9 tables present, transactions 216 and ledger 214 unchanged, 0 expenses without a voucher.
+3. **Production migrations:** run as their own step with the new image, which exited 0. pgmigrations went from 222 to 225 (last `226_expense-vouchers`). 9/9 tables present, transactions and ledger unchanged.
+4. **API and worker:** on `437626fc7`, healthy, 0 restarts, `/readyz` 200 at the edge, 0 error-level lines. ElevenLabs settings and budgets left as they were (narration on; 5,000 characters/day globally, 3,000/user).
+5. **Portal:** `437626f` published. **`/privacy.html` and `/delete-account.html` restored**; both were lost between 16 and 26 Sep, so Play's privacy URL had landed on the admin login. Both now return 200 from the internet. The previous portal is kept at `/var/www/pathway-portal.prev-20261130-1114`.
+6. **Nightly backup:** `/opt/pathway/backup-db.sh` restored. The cron entry had called a missing file since 2026-06-17. It writes `/root/backups/nightly/`, verifies each dump, and keeps 14 days. A test run succeeded (4.24 MB).
+7. **Verified as a signed-in member (the owner's account, inside the API container):** `GET /ekklesia` and `/ekklesia/summary` return 200 with data; the plan narration script returns 200 with a version (no audio generated, so no characters spent).
+
+**Caught while doing it:**
+- The deploy script's `--migrate` step has no pipefail, so migrations were run separately.
+- The first rehearsal pointed at the host's PgBouncer address from inside a container; it now uses the migrate service's own `postgres:5432`.
+- The backup check's `grep -q` under pipefail reported a false failure; it now uses `grep -c`.
+
+**Why undetected:**
+- Two agents could deploy. The live revision wasn't compared with main.
+- The nightly backup failed silently for months, logging only "not found".
+
+**Prevention:**
+- Deploy only main. After any deploy, check the running revision against main.
+- One agent owns production deploys.
+
+**Rollback:**
+- Redeploy `sha-dce2ecb` (it ignores the new tables).
+- If needed, restore the pre-migration dump.
+- To restore the old portal, swap back the `.prev` directory.
+
 ### 2026-10-08 — Final-walk server fixes: the letter PDF in the phone's order, a true greeting, pledges show claims being checked, "will carry" until money lands
 
 **What shipped.** pathway#516 (`178dc3e`, squash-merged on its exact green head d6478e4) on the owner's YES ("deploy when green"). These are server findings from the final walk (EXPERIENCE.md §9.7) and the owner's tier decision:
